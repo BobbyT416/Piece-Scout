@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#182b3a">
-<title>Piece Scout v2.8.7</title>
+<title>Piece Scout v2.8.8</title>
 <style>
 :root{--bg:#f4f1eb;--card:#fff;--ink:#182b3a;--muted:#697680;--accent:#1769aa;--line:#dedbd5;--good:#21683f;--warn:#6b5420}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
@@ -22,7 +22,7 @@ footer{text-align:center;color:#7a858c;font-size:13px;padding:26px 12px 32px}.ve
 </style>
 </head>
 <body>
-<header><div class="brand">🧩 Piece Scout <small style="font-size:12px">v2.8.7</small></div><div class="tag">Find where a real puzzle piece belongs</div></header>
+<header><div class="brand">🧩 Piece Scout <small style="font-size:12px">v2.8.8</small></div><div class="tag">Find where a real puzzle piece belongs</div></header>
 <main>
 <div class="steps"><div class="step active">1. Reference</div><div class="step active">2. Pieces</div><div class="step active">3. Scout</div></div>
 <section class="panel">
@@ -39,9 +39,9 @@ footer{text-align:center;color:#7a858c;font-size:13px;padding:26px 12px 32px}.ve
 <section class="card"><h2>Loose pieces</h2><div class="viewer" id="piecesViewer"><div id="piecesEmpty" class="empty-view">Your loose-pieces photo will appear here.</div><img id="piecesImg" src="" alt="Loose puzzle pieces" style="display:none"><div id="pieceLayer" class="piece-layer"></div></div><div class="legend"><span><i class="dot blue"></i>Detected piece</span></div><div class="hint">The analyzer attempts to separate pieces from the table, then uses image features to estimate each piece's location in the reference.</div></section>
 </div>
 <section class="panel" id="result"><div class="big">Ready to scout</div><div class="hint">Analyze your two photos, then tap a detected piece. v2.7 will also look for pieces whose edges may connect.</div></section><section class="panel" id="diagnostics" style="display:none"></section>
-<section class="panel"><div class="note"><b>V2.8.7 matching milestone:</b> The analyzer now compares the four edges of detected pieces to find likely tab-to-hole connections. Tap a piece to see its strongest connection candidates. This is an early edge-matching experiment, so candidates are suggestions rather than guaranteed fits.<br><br><b>Earlier matching milestone:</b> Each detected piece now gets an individual result row showing match status, confidence, feature count, and predicted rotation. This helps us identify exactly which pieces need better matching. <br><br><b> The analyzer now requires stronger geometric evidence before placing a piece. Weak 3-point/low-feature guesses are rejected instead of being shown as high-confidence locations. It is still an early CV engine, so overlapping pieces, glare, very low-detail artwork, and extreme perspective can cause misses.</div></section>
+<section class="panel"><div class="note"><b>V2.8.8 matching milestone:</b> The analyzer now compares the four edges of detected pieces to find likely tab-to-hole connections. Tap a piece to see its strongest connection candidates. This is an early edge-matching experiment, so candidates are suggestions rather than guaranteed fits.<br><br><b>Earlier matching milestone:</b> Each detected piece now gets an individual result row showing match status, confidence, feature count, and predicted rotation. This helps us identify exactly which pieces need better matching. <br><br><b> The analyzer now requires stronger geometric evidence before placing a piece. Weak 3-point/low-feature guesses are rejected instead of being shown as high-confidence locations. It is still an early CV engine, so overlapping pieces, glare, very low-detail artwork, and extreme perspective can cause misses.</div></section>
 </main>
-<footer><div class="version">Piece Scout v2.8.7</div><div>Build 2.8.7 • Fast grid artwork matching</div></footer>
+<footer><div class="version">Piece Scout v2.8.8</div><div>Build 2.8.8 • Fast grid artwork matching</div></footer>
 <canvas id="refCanvas" class="hidden-canvas"></canvas><canvas id="piecesCanvas" class="hidden-canvas"></canvas>
 
 <script>
@@ -98,11 +98,11 @@ function selectResult(i){
  }else html+='<div class="hint" style="margin-top:8px">No strong edge candidates found.</div>';
  $('result').innerHTML=html;
 }
-function addPieceButton(r,i,totalW,totalH){const b=document.createElement('button');b.type='button';b.className='piece-hit';b.setAttribute('aria-label','Detected puzzle piece '+(i+1));b.style.left=(r.rect.x/totalW*100)+'%';b.style.top=(r.rect.y/totalH*100)+'%';b.style.width=(r.rect.width/totalW*100)+'%';b.style.height=(r.rect.height/totalH*100)+'%';b.addEventListener('click',()=>selectResult(i));b.addEventListener('pointerdown',()=>selectResult(i));r.button=b;layer.appendChild(b)}
+function addPieceButton(r,i,totalW,totalH){const b=document.createElement('button');b.type='button';b.className='piece-hit';b.setAttribute('aria-label','Detected puzzle piece '+(i+1));b.textContent=i+1;b.style.fontSize='10px';b.style.color='#fff';b.style.textShadow='0 1px 3px #000,0 0 3px #000';b.style.left=(r.rect.x/totalW*100)+'%';b.style.top=(r.rect.y/totalH*100)+'%';b.style.width=(r.rect.width/totalW*100)+'%';b.style.height=(r.rect.height/totalH*100)+'%';b.addEventListener('click',()=>selectResult(i));b.addEventListener('pointerdown',()=>selectResult(i));r.button=b;layer.appendChild(b)}
 function loadImageFile(file,img){return new Promise((resolve,reject)=>{const u=URL.createObjectURL(file);objectUrls.push(u);img.onload=()=>{if(img===refImg)$('refEmpty').style.display='none';if(img===piecesImg)$('piecesEmpty').style.display='none';img.style.display='block';resolve()};img.onerror=reject;img.src=u})}
 function matFromImage(img,canvasId){const c=$(canvasId),ctx=c.getContext('2d');c.width=img.naturalWidth;c.height=img.naturalHeight;ctx.drawImage(img,0,0);return cv.imread(c)}
 function medianBorder(mat){let vals=[];const step=Math.max(1,Math.floor(Math.min(mat.rows,mat.cols)/200));for(let y=0;y<mat.rows;y+=step){for(let x=0;x<mat.cols;x+=step){if(y<mat.rows*.05||y>mat.rows*.95||x<mat.cols*.05||x>mat.cols*.95){const p=mat.ucharPtr(y,x);vals.push([p[0],p[1],p[2]])}}}if(!vals.length)return [200,200,200];const m=a=>{a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};return [m(vals.map(v=>v[0])),m(vals.map(v=>v[1])),m(vals.map(v=>v[2]))]}
-function detectPieces(src){
+function detectByBackground(src){
  const bg=medianBorder(src),mask=new cv.Mat(src.rows,src.cols,cv.CV_8UC1),p=src.data,md=mask.data,threshold=32;
  for(let i=0,j=0;i<p.length;i+=4,j++){const db=p[i]-bg[0],dg=p[i+1]-bg[1],dr=p[i+2]-bg[2];md[j]=(Math.sqrt(db*db+dg*dg+dr*dr)>threshold)?255:0}
  const k=cv.Mat.ones(5,5,cv.CV_8U);cv.morphologyEx(mask,mask,cv.MORPH_CLOSE,k);cv.morphologyEx(mask,mask,cv.MORPH_OPEN,k);
@@ -110,6 +110,32 @@ function detectPieces(src){
  const minArea=Math.max(180,src.rows*src.cols*.00035),maxArea=src.rows*src.cols*.25,out=[];
  for(let i=0;i<contours.size();i++){const c=contours.get(i),area=cv.contourArea(c);if(area>=minArea&&area<=maxArea){const rect=cv.boundingRect(c),fill=area/(rect.width*rect.height);if(rect.width>=14&&rect.height>=14&&fill>.28)out.push({rect,area,fill})}c.delete()}
  mask.delete();k.delete();contours.delete();hier.delete();out.sort((a,b)=>b.area-a.area);return out.slice(0,200)
+}
+
+function detectPieces(src){
+ const base=detectByBackground(src),out=[];
+ const scale=Math.min(1,1800/Math.max(src.cols,src.rows)),work=new cv.Mat(),gray=new cv.Mat(),blur=new cv.Mat(),edges=new cv.Mat(),closed=new cv.Mat(),hier=new cv.Mat(),contours=new cv.MatVector(),kernel=cv.Mat.ones(3,3,cv.CV_8U);
+ try{
+ cv.resize(src,work,new cv.Size(Math.round(src.cols*scale),Math.round(src.rows*scale)),0,0,cv.INTER_AREA);
+ cv.cvtColor(work,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);
+ cv.Canny(blur,edges,35,95);cv.morphologyEx(edges,closed,cv.MORPH_CLOSE,kernel);
+ cv.findContours(closed,contours,hier,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
+ const imageArea=work.rows*work.cols;
+ for(let i=0;i<contours.size();i++){const contour=contours.get(i);try{
+ const a=cv.contourArea(contour),b=cv.boundingRect(contour),fill=a/(b.width*b.height),aspect=b.width/b.height;
+ if(a<Math.max(90,imageArea*.000045)||a>imageArea*.035||b.width<10||b.height<10||fill<.35||aspect<.4||aspect>2.5||b.x<=1||b.y<=1||b.x+b.width>=work.cols-1||b.y+b.height>=work.rows-1)continue;
+ const x=Math.floor(b.x/scale),y=Math.floor(b.y/scale),width=Math.min(src.cols-x,Math.ceil(b.width/scale)),height=Math.min(src.rows-y,Math.ceil(b.height/scale));
+ out.push({rect:{x,y,width,height},area:a/(scale*scale),fill,edgeCandidate:true});
+ }finally{contour.delete();}}
+ }finally{for(const m of [work,gray,blur,edges,closed,hier,contours,kernel])m.delete();}
+ const overlap=(a,b)=>{const x=Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)),y=Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));return x*y/Math.min(a.width*a.height,b.width*b.height);};
+ // Preserve the controlled-background path when it produces a consistent set.
+ const sorted=base.map(d=>d.area).sort((a,b)=>a-b),median=sorted[Math.floor(sorted.length/2)]||0;
+ const consistent=base.filter(d=>d.area>=median*.4&&d.area<=median*2.5&&d.area<src.rows*src.cols*.035);
+ if(consistent.length>=6&&consistent.length>=base.length*.8)return consistent;
+ const merged=[];
+ for(const d of [...consistent,...out.sort((a,b)=>b.area-a.area)]){if(!merged.some(m=>overlap(m.rect,d.rect)>.55))merged.push(d);}
+ return merged.slice(0,200);
 }
 
 function clamp01(v){return Math.max(0,Math.min(1,v))}
@@ -510,6 +536,8 @@ async function analyze(){
     const ref=matFromImage(refImg,'refCanvas'),pieces=matFromImage(piecesImg,'piecesCanvas');
     status('<b>2/4</b> Detecting individual pieces…');await new Promise(r=>setTimeout(r,20));
     const detected=detectPieces(pieces).slice(0,80);
+    results=detected.map(d=>({...d,location:null,confidence:0,goodMatches:0,rotation:null,warning:'Candidate detected; artwork matching pending.'}));results.forEach((r,i)=>addPieceButton(r,i,pieces.cols,pieces.rows));
+    status('Detected '+detected.length+' candidate pieces. Preparing matches…');await new Promise(r=>setTimeout(r,50));
     status('<b>2/4</b> Describing piece edges…');await new Promise(r=>setTimeout(r,20));
     const pieceBg=medianBorder(pieces);
     detected.forEach((d,idx)=>{d.edgeInfo=buildPieceEdgeInfo(pieces,d.rect,pieceBg);});
@@ -518,6 +546,7 @@ async function analyze(){
     let refGray=new cv.Mat();cv.cvtColor(ref,refGray,cv.COLOR_RGBA2GRAY);
     const refInfo=prepareReference(refGray);refInfo.originalCols=refGray.cols;refInfo.originalRows=refGray.rows;
     let gridUsed=false;
+    layer.innerHTML='';results=[];
     const gridPlan=await gridMatchAll(refGray,pieces,pieceGrayMat(pieces),detected,pieceBg);
     if(gridPlan){
       gridUsed=true;
