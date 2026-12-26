@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#182b3a">
-<title>Piece Scout v2.8.4</title>
+<title>Piece Scout v2.8.5</title>
 <style>
 :root{--bg:#f4f1eb;--card:#fff;--ink:#182b3a;--muted:#697680;--accent:#1769aa;--line:#dedbd5;--good:#21683f;--warn:#6b5420}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
@@ -36,12 +36,12 @@ footer{text-align:center;color:#7a858c;font-size:13px;padding:26px 12px 32px}.ve
 </section>
 <div class="grid" style="margin-top:16px">
 <section class="card"><h2>Completed puzzle</h2><div class="viewer" id="refViewer"><div id="refEmpty" class="empty-view">Your completed puzzle photo will appear here.</div><img id="refImg" src="" alt="Completed puzzle reference" style="display:none"><div id="target" class="target"></div></div><div class="legend"><span><i class="dot red"></i>Predicted location</span></div><div class="hint">For the first real test, use a clear, mostly straight-on photo of the completed puzzle image. A box photo may work if the puzzle artwork is clearly visible.</div></section>
-<section class="card"><h2>Loose pieces</h2><div class="viewer" id="piecesViewer"><div id="piecesEmpty" class="empty-view">Your loose-pieces photo will appear here.</div><img id="piecesImg" src="" alt="Loose puzzle pieces" style="display:none"><div id="pieceLayer" class="piece-layer"></div></div><div class="legend"><span><i class="dot blue"></i>Detected piece</span></div><div class="hint">The analyzer attempts to separate pieces from the table, then uses image features to estimate each piece's location in the reference.</div></section>
+<section class="card"><h2>Loose pieces</h2><div class="viewer" id="piecesViewer"><div id="piecesEmpty" class="empty-view">Your loose-pieces photo will appear here.</div><img id="piecesImg" src="" alt="Loose puzzle pieces" style="display:none"><div id="pieceLayer" class="piece-layer"></div></div><div class="actions"><button class="action" id="manualBtn">Select a piece manually</button><label>Selection size <input id="manualSize" type="range" min="1" max="15" value="3" step="0.5"></label></div><div id="manualStatus" class="status" role="status">For busy table photos, select a single loose piece manually.</div><div class="legend"><span><i class="dot blue"></i>Detected piece</span></div><div class="hint">The analyzer attempts to separate pieces from the table, then uses image features to estimate each piece's location in the reference.</div></section>
 </div>
 <section class="panel" id="result"><div class="big">Ready to scout</div><div class="hint">Analyze your two photos, then tap a detected piece. v2.7 will also look for pieces whose edges may connect.</div></section><section class="panel" id="diagnostics" style="display:none"></section>
-<section class="panel"><div class="note"><b>V2.8.4 matching milestone:</b> The analyzer now compares the four edges of detected pieces to find likely tab-to-hole connections. Tap a piece to see its strongest connection candidates. This is an early edge-matching experiment, so candidates are suggestions rather than guaranteed fits.<br><br><b>Earlier matching milestone:</b> Each detected piece now gets an individual result row showing match status, confidence, feature count, and predicted rotation. This helps us identify exactly which pieces need better matching. <br><br><b> The analyzer now requires stronger geometric evidence before placing a piece. Weak 3-point/low-feature guesses are rejected instead of being shown as high-confidence locations. It is still an early CV engine, so overlapping pieces, glare, very low-detail artwork, and extreme perspective can cause misses.</div></section>
+<section class="panel"><div class="note"><b>V2.8.5 matching milestone:</b> The analyzer now compares the four edges of detected pieces to find likely tab-to-hole connections. Tap a piece to see its strongest connection candidates. This is an early edge-matching experiment, so candidates are suggestions rather than guaranteed fits.<br><br><b>Earlier matching milestone:</b> Each detected piece now gets an individual result row showing match status, confidence, feature count, and predicted rotation. This helps us identify exactly which pieces need better matching. <br><br><b> The analyzer now requires stronger geometric evidence before placing a piece. Weak 3-point/low-feature guesses are rejected instead of being shown as high-confidence locations. It is still an early CV engine, so overlapping pieces, glare, very low-detail artwork, and extreme perspective can cause misses.</div></section>
 </main>
-<footer><div class="version">Piece Scout v2.8.4</div><div>Build 2.8.4 • Fast grid artwork matching</div></footer>
+<footer><div class="version">Piece Scout v2.8.5</div><div>Build 2.8.5 • Fast grid artwork matching</div></footer>
 <canvas id="refCanvas" class="hidden-canvas"></canvas><canvas id="piecesCanvas" class="hidden-canvas"></canvas>
 <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
 <script>
@@ -50,8 +50,8 @@ const refImg=$('refImg'),piecesImg=$('piecesImg'),target=$('target'),layer=$('pi
 let mode='empty', cvReady=false, results=[], objectUrls=[];
 const AURORA_REF='https://raw.githubusercontent.com/Devanshusp/jigsaw-puzzle-solver/main/puzzles/solutions/aurora.png';
 const AURORA_PIECES='https://raw.githubusercontent.com/Devanshusp/jigsaw-puzzle-solver/main/puzzles/aurora12.png';
-function status(t){$('status').innerHTML=t}
-function waitForOpenCV(){if(window.cv){cvReady=true;status('OpenCV is ready. Load two photos and choose <b>Analyze puzzle</b>.');}else setTimeout(waitForOpenCV,250)}waitForOpenCV();
+function status(t){$('status').innerHTML=t;$('manualStatus').innerHTML=t}
+async function waitForOpenCV(){try{if(window.cv && typeof window.cv.then==='function') window.cv=await window.cv;if(window.cv && typeof window.cv.Mat==='function'){cvReady=true;status('Computer vision ready. Choose Analyze puzzle or select a piece manually.');return;}}catch(e){status('Computer vision failed to load. Reload the page to retry.');return;}setTimeout(waitForOpenCV,250)}waitForOpenCV();
 function resetTarget(){target.style.display='none'}
 function setImage(img,empty,src,alt){ if(src){ img.src=src; img.alt=alt; img.style.display='block'; empty.style.display='none'; } else { img.removeAttribute('src'); img.style.display='none'; empty.style.display='flex'; } }
 
@@ -100,7 +100,7 @@ function selectResult(i){
 }
 function addPieceButton(r,i,totalW,totalH){const b=document.createElement('button');b.type='button';b.className='piece-hit';b.setAttribute('aria-label','Detected puzzle piece '+(i+1));b.style.left=(r.rect.x/totalW*100)+'%';b.style.top=(r.rect.y/totalH*100)+'%';b.style.width=(r.rect.width/totalW*100)+'%';b.style.height=(r.rect.height/totalH*100)+'%';b.addEventListener('click',()=>selectResult(i));b.addEventListener('pointerdown',()=>selectResult(i));r.button=b;layer.appendChild(b)}
 function loadImageFile(file,img){return new Promise((resolve,reject)=>{const u=URL.createObjectURL(file);objectUrls.push(u);img.onload=()=>{if(img===refImg)$('refEmpty').style.display='none';if(img===piecesImg)$('piecesEmpty').style.display='none';img.style.display='block';resolve()};img.onerror=reject;img.src=u})}
-function matFromImage(img,canvasId){const c=$(canvasId),ctx=c.getContext('2d');c.width=img.naturalWidth;c.height=img.naturalHeight;ctx.drawImage(img,0,0);return cv.imread(c)}
+function matFromImage(img,canvasId){const c=$(canvasId),ctx=c.getContext('2d');const s=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);ctx.drawImage(img,0,0,c.width,c.height);return cv.imread(c)}
 function medianBorder(mat){let vals=[];const step=Math.max(1,Math.floor(Math.min(mat.rows,mat.cols)/200));for(let y=0;y<mat.rows;y+=step){for(let x=0;x<mat.cols;x+=step){if(y<mat.rows*.05||y>mat.rows*.95||x<mat.cols*.05||x>mat.cols*.95){const p=mat.ucharPtr(y,x);vals.push([p[0],p[1],p[2]])}}}if(!vals.length)return [200,200,200];const m=a=>{a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};return [m(vals.map(v=>v[0])),m(vals.map(v=>v[1])),m(vals.map(v=>v[2]))]}
 function detectPieces(src){
  const bg=medianBorder(src),mask=new cv.Mat(src.rows,src.cols,cv.CV_8UC1),p=src.data,md=mask.data,threshold=32;
@@ -504,7 +504,7 @@ async function matchPiece(refInfo,pieceGray,pieceColor,rect){
 async function analyze(){
   if(!cvReady){status('Computer-vision engine is still loading. Please wait a moment and try again.');return}
   if(!refImg.src||!piecesImg.src){status('Please load both images first.');return}
-  const btn=$('analyzeBtn');btn.disabled=true;mode='real';resetTarget();clearPieceSelection();layer.innerHTML='';results=[];
+  const btn=$('analyzeBtn');btn.disabled=true;if(pieceGrayMatCache){pieceGrayMatCache.delete();pieceGrayMatCache=null;}mode='real';resetTarget();clearPieceSelection();layer.innerHTML='';results=[];
   try{
     status('<b>1/4</b> Reading your images…');await new Promise(r=>setTimeout(r,20));
     const ref=matFromImage(refImg,'refCanvas'),pieces=matFromImage(piecesImg,'piecesCanvas');
@@ -541,10 +541,25 @@ async function analyze(){
     setTimeout(()=>{try{status('<b>Connection scout</b> Checking possible piece-to-piece connections…');analyzeConnections();status('<b>Analysis complete.</b> Placement results are ready; tap a piece for its location and connection suggestions.');}catch(e){console.warn('Connection scout:',e);}},30);
     refInfo.key.delete();refInfo.desc.delete();refInfo.gray.delete();refGray.delete();ref.delete();if(pieceGrayMatCache){pieceGrayMatCache.delete();pieceGrayMatCache=null;}pieces.delete();
   }catch(e){console.error(e);status('<b>Analysis error.</b> '+(e.message||e));}
-  finally{btn.disabled=false}
+  finally{btn.disabled=false;if(pieceGrayMatCache){pieceGrayMatCache.delete();pieceGrayMatCache=null;}}
 }
 let pieceGrayMatCache=null;
 function pieceGrayMat(pieces){if(!pieceGrayMatCache){pieceGrayMatCache=new cv.Mat();cv.cvtColor(pieces,pieceGrayMatCache,cv.COLOR_RGBA2GRAY)}return pieceGrayMatCache}
+let manual=false,manualBusy=false;
+$('manualBtn').addEventListener('click',()=>{manual=!manual;$('manualBtn').textContent=manual?'Cancel manual selection':'Select a piece manually';$('manualStatus').textContent=manual?'Tap the center of one loose piece. Adjust selection size if needed.':'Manual selection off.';});
+$('piecesViewer').addEventListener('click',async e=>{
+ if(!manual||manualBusy||$('analyzeBtn').disabled)return;
+ if(!cvReady||!refImg.naturalWidth||!piecesImg.naturalWidth){status('Load both photos and wait for computer vision.');return;}
+ const b=piecesImg.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)return;
+ manualBusy=true;let ref,pieces,gray,pg,info;
+ try{status('Matching selected piece…');await new Promise(r=>setTimeout(r,30));
+ ref=matFromImage(refImg,'refCanvas');pieces=matFromImage(piecesImg,'piecesCanvas');
+ const size=Math.max(14,Math.round(pieces.cols*Number($('manualSize').value)/100)),x=Math.max(0,Math.min(pieces.cols-size,Math.round((e.clientX-b.left)/b.width*pieces.cols-size/2))),y=Math.max(0,Math.min(pieces.rows-size,Math.round((e.clientY-b.top)/b.height*pieces.rows-size/2)));
+ const rect={x,y,width:Math.min(size,pieces.cols),height:Math.min(size,pieces.rows)};
+ gray=new cv.Mat();pg=new cv.Mat();cv.cvtColor(ref,gray,cv.COLOR_RGBA2GRAY);cv.cvtColor(pieces,pg,cv.COLOR_RGBA2GRAY);info=prepareReference(gray);info.originalCols=gray.cols;info.originalRows=gray.rows;
+ const match=await matchPiece(info,pg,pieces,rect);layer.innerHTML='';results=[{rect,...match}];addPieceButton(results[0],0,pieces.cols,pieces.rows);selectResult(0);status(match.location?'Selected piece: estimated location shown on reference.':'No reliable match. Try adjusting selection size or choosing a clearer piece.');
+ }catch(err){status('Manual matching error: '+(err.message||err));}finally{if(info){info.key.delete();info.desc.delete();info.gray.delete();}for(const m of [ref,pieces,gray,pg])if(m)m.delete();manualBusy=false;}
+});
 $('analyzeBtn').addEventListener('click',analyze);
 $('auroraBtn').addEventListener('click',loadAurora);
 $('sampleBtn').addEventListener('click',()=>{setImage(refImg,$('refEmpty'),'sample_reference.png','Completed puzzle reference');setImage(piecesImg,$('piecesEmpty'),'sample_pieces.png','Loose puzzle pieces');mode='sample';$('refFileName').textContent='Sample reference';$('piecesFileName').textContent='Sample pieces';resetTarget();layer.innerHTML='';results=[];clearPieceSelection();for(let i=0;i<80;i++){const r=Math.floor(i/10),c=i%10;results.push({rect:{x:c*10,y:r*12.5,width:10,height:12.5},location:{x:c*.1,y:r*.125,w:.1,h:.125},confidence:96,goodMatches:20,rotation:0});addPieceButton(results[i],i,100,100)}status('<b>Sample loaded.</b> Tap any piece. This sample retains its known mapping for interface testing.');$('result').innerHTML='<div class="big">Ready to scout</div><div class="hint">Tap any sample piece above.</div>'});
