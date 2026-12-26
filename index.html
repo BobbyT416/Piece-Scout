@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#182b3a">
-<title>Piece Scout v2.8.8</title>
+<title>Piece Scout v2.8.9</title>
 <style>
 :root{--bg:#f4f1eb;--card:#fff;--ink:#182b3a;--muted:#697680;--accent:#1769aa;--line:#dedbd5;--good:#21683f;--warn:#6b5420}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
@@ -22,7 +22,7 @@ footer{text-align:center;color:#7a858c;font-size:13px;padding:26px 12px 32px}.ve
 </style>
 </head>
 <body>
-<header><div class="brand">🧩 Piece Scout <small style="font-size:12px">v2.8.8</small></div><div class="tag">Find where a real puzzle piece belongs</div></header>
+<header><div class="brand">🧩 Piece Scout <small style="font-size:12px">v2.8.9</small></div><div class="tag">Find where a real puzzle piece belongs</div></header>
 <main>
 <div class="steps"><div class="step active">1. Reference</div><div class="step active">2. Pieces</div><div class="step active">3. Scout</div></div>
 <section class="panel">
@@ -36,12 +36,12 @@ footer{text-align:center;color:#7a858c;font-size:13px;padding:26px 12px 32px}.ve
 </section>
 <div class="grid" style="margin-top:16px">
 <section class="card"><h2>Completed puzzle</h2><div class="viewer" id="refViewer"><div id="refEmpty" class="empty-view">Your completed puzzle photo will appear here.</div><img id="refImg" src="" alt="Completed puzzle reference" style="display:none"><div id="target" class="target"></div></div><div class="legend"><span><i class="dot red"></i>Predicted location</span></div><div class="hint">For the first real test, use a clear, mostly straight-on photo of the completed puzzle image. A box photo may work if the puzzle artwork is clearly visible.</div></section>
-<section class="card"><h2>Loose pieces</h2><div class="viewer" id="piecesViewer"><div id="piecesEmpty" class="empty-view">Your loose-pieces photo will appear here.</div><img id="piecesImg" src="" alt="Loose puzzle pieces" style="display:none"><div id="pieceLayer" class="piece-layer"></div></div><div class="legend"><span><i class="dot blue"></i>Detected piece</span></div><div class="hint">The analyzer attempts to separate pieces from the table, then uses image features to estimate each piece's location in the reference.</div></section>
+<section class="card"><h2>Loose pieces</h2><div class="viewer" id="piecesViewer"><div id="piecesEmpty" class="empty-view">Your loose-pieces photo will appear here.</div><img id="piecesImg" src="" alt="Loose puzzle pieces" style="display:none"><div id="pieceLayer" class="piece-layer"></div></div><div class="actions"><button class="action secondary" id="calibrateBtn">Set piece size</button><button class="action secondary" id="regionBtn">Set detection area</button><button class="action secondary" id="resetCalBtn">Reset filters</button></div><div class="status" id="calStatus">For busy photos, set the size of one loose piece before analyzing.</div><div class="legend"><span><i class="dot blue"></i>Detected piece</span></div><div class="hint">The analyzer attempts to separate pieces from the table, then uses image features to estimate each piece's location in the reference.</div></section>
 </div>
 <section class="panel" id="result"><div class="big">Ready to scout</div><div class="hint">Analyze your two photos, then tap a detected piece. v2.7 will also look for pieces whose edges may connect.</div></section><section class="panel" id="diagnostics" style="display:none"></section>
-<section class="panel"><div class="note"><b>V2.8.8 matching milestone:</b> The analyzer now compares the four edges of detected pieces to find likely tab-to-hole connections. Tap a piece to see its strongest connection candidates. This is an early edge-matching experiment, so candidates are suggestions rather than guaranteed fits.<br><br><b>Earlier matching milestone:</b> Each detected piece now gets an individual result row showing match status, confidence, feature count, and predicted rotation. This helps us identify exactly which pieces need better matching. <br><br><b> The analyzer now requires stronger geometric evidence before placing a piece. Weak 3-point/low-feature guesses are rejected instead of being shown as high-confidence locations. It is still an early CV engine, so overlapping pieces, glare, very low-detail artwork, and extreme perspective can cause misses.</div></section>
+<section class="panel"><div class="note"><b>V2.8.9 matching milestone:</b> The analyzer now compares the four edges of detected pieces to find likely tab-to-hole connections. Tap a piece to see its strongest connection candidates. This is an early edge-matching experiment, so candidates are suggestions rather than guaranteed fits.<br><br><b>Earlier matching milestone:</b> Each detected piece now gets an individual result row showing match status, confidence, feature count, and predicted rotation. This helps us identify exactly which pieces need better matching. <br><br><b> The analyzer now requires stronger geometric evidence before placing a piece. Weak 3-point/low-feature guesses are rejected instead of being shown as high-confidence locations. It is still an early CV engine, so overlapping pieces, glare, very low-detail artwork, and extreme perspective can cause misses.</div></section>
 </main>
-<footer><div class="version">Piece Scout v2.8.8</div><div>Build 2.8.8 • Fast grid artwork matching</div></footer>
+<footer><div class="version">Piece Scout v2.8.9</div><div>Build 2.8.9 • Fast grid artwork matching</div></footer>
 <canvas id="refCanvas" class="hidden-canvas"></canvas><canvas id="piecesCanvas" class="hidden-canvas"></canvas>
 
 <script>
@@ -112,9 +112,10 @@ function detectByBackground(src){
  mask.delete();k.delete();contours.delete();hier.delete();out.sort((a,b)=>b.area-a.area);return out.slice(0,200)
 }
 
+let calibration=null,region=null,calMode='',calFirst=null;
 function detectPieces(src){
  const base=detectByBackground(src),out=[];
- const scale=Math.min(1,1800/Math.max(src.cols,src.rows)),work=new cv.Mat(),gray=new cv.Mat(),blur=new cv.Mat(),edges=new cv.Mat(),closed=new cv.Mat(),hier=new cv.Mat(),contours=new cv.MatVector(),kernel=cv.Mat.ones(3,3,cv.CV_8U);
+ const scale=Math.min(1,(calibration?2600:1800)/Math.max(src.cols,src.rows)),work=new cv.Mat(),gray=new cv.Mat(),blur=new cv.Mat(),edges=new cv.Mat(),closed=new cv.Mat(),hier=new cv.Mat(),contours=new cv.MatVector(),kernel=cv.Mat.ones(3,3,cv.CV_8U);
  try{
  cv.resize(src,work,new cv.Size(Math.round(src.cols*scale),Math.round(src.rows*scale)),0,0,cv.INTER_AREA);
  cv.cvtColor(work,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);
@@ -123,18 +124,21 @@ function detectPieces(src){
  const imageArea=work.rows*work.cols;
  for(let i=0;i<contours.size();i++){const contour=contours.get(i);try{
  const a=cv.contourArea(contour),b=cv.boundingRect(contour),fill=a/(b.width*b.height),aspect=b.width/b.height;
- if(a<Math.max(90,imageArea*.000045)||a>imageArea*.035||b.width<10||b.height<10||fill<.35||aspect<.4||aspect>2.5||b.x<=1||b.y<=1||b.x+b.width>=work.cols-1||b.y+b.height>=work.rows-1)continue;
+ if(a<Math.max(35,imageArea*(calibration?.000004:.000045))||a>imageArea*.035||b.width<7||b.height<7||fill<.35||aspect<.4||aspect>2.5||b.x<=1||b.y<=1||b.x+b.width>=work.cols-1||b.y+b.height>=work.rows-1)continue;
  const x=Math.floor(b.x/scale),y=Math.floor(b.y/scale),width=Math.min(src.cols-x,Math.ceil(b.width/scale)),height=Math.min(src.rows-y,Math.ceil(b.height/scale));
- out.push({rect:{x,y,width,height},area:a/(scale*scale),fill,edgeCandidate:true});
+ const hull=new cv.Mat();let solidity=1;try{cv.convexHull(contour,hull,false,true);solidity=a/Math.max(1,cv.contourArea(hull));}finally{hull.delete();}
+ out.push({rect:{x,y,width,height},area:a/(scale*scale),fill,solidity,edgeCandidate:true});
  }finally{contour.delete();}}
  }finally{for(const m of [work,gray,blur,edges,closed,hier,contours,kernel])m.delete();}
  const overlap=(a,b)=>{const x=Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)),y=Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));return x*y/Math.min(a.width*a.height,b.width*b.height);};
  // Preserve the controlled-background path when it produces a consistent set.
  const sorted=base.map(d=>d.area).sort((a,b)=>a-b),median=sorted[Math.floor(sorted.length/2)]||0;
  const consistent=base.filter(d=>d.area>=median*.4&&d.area<=median*2.5&&d.area<src.rows*src.cols*.035);
- if(consistent.length>=6&&consistent.length>=base.length*.8)return consistent;
+ if(!calibration&&!region&&consistent.length>=6&&consistent.length>=base.length*.8)return consistent;
  const merged=[];
- for(const d of [...consistent,...out.sort((a,b)=>b.area-a.area)]){if(!merged.some(m=>overlap(m.rect,d.rect)>.55))merged.push(d);}
+ const candidates=[...consistent,...out].filter(d=>{const b=d.rect,w=b.width/src.cols,h=b.height/src.rows,x=(b.x+b.width/2)/src.cols,y=(b.y+b.height/2)/src.rows;if(region&&(x<region.x||x>region.x+region.w||y<region.y||y>region.y+region.h))return false;if(calibration){const ratio=Math.sqrt(w*h/(calibration.w*calibration.h));return ratio>=.65&&ratio<=1.55&&w<=calibration.w*1.9&&h<=calibration.h*1.9;}return true;});
+ const score=d=>{const b=d.rect;return calibration?Math.abs(Math.log(Math.sqrt(b.width/src.cols*b.height/src.rows/(calibration.w*calibration.h))))+Math.abs((d.solidity??.85)-.85)*.4:Math.log(Math.max(1,d.area));};
+ for(const d of candidates.sort((a,b)=>score(a)-score(b))){if(!merged.some(m=>overlap(m.rect,d.rect)>.55))merged.push(d);}
  return merged.slice(0,200);
 }
 
@@ -574,6 +578,15 @@ async function analyze(){
 }
 let pieceGrayMatCache=null;
 function pieceGrayMat(pieces){if(!pieceGrayMatCache){pieceGrayMatCache=new cv.Mat();cv.cvtColor(pieces,pieceGrayMatCache,cv.COLOR_RGBA2GRAY)}return pieceGrayMatCache}
+function resetCalibration(){calibration=null;region=null;calMode='';calFirst=null;$('calStatus').textContent='Filters reset. Set piece size for busy photos.';}
+$('calibrateBtn').addEventListener('click',()=>{calMode='size';calFirst=null;$('calStatus').textContent='Tap the top-left corner of one isolated piece, then its bottom-right corner.';});
+$('regionBtn').addEventListener('click',()=>{calMode='region';calFirst=null;$('calStatus').textContent='Tap the top-left and bottom-right corners of the area to search.';});
+$('resetCalBtn').addEventListener('click',resetCalibration);
+$('piecesViewer').addEventListener('click',e=>{if(!calMode||!piecesImg.naturalWidth)return;const b=piecesImg.getBoundingClientRect(),p={x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height};if(p.x<0||p.x>1||p.y<0||p.y>1)return;if(!calFirst){calFirst=p;$('calStatus').textContent='Now tap the opposite corner.';return;}const box={x:Math.min(p.x,calFirst.x),y:Math.min(p.y,calFirst.y),w:Math.abs(p.x-calFirst.x),h:Math.abs(p.y-calFirst.y)};calFirst=null;if(box.w<.003||box.h<.003){$('calStatus').textContent='Selection too small. Tap two opposite corners again.';return;}if(calMode==='size')calibration=box;else region=box;calMode='';$('calStatus').textContent=(calibration?'Piece size set. ':'')+(region?'Search area set. ':'')+'Tap Analyze puzzle to apply filters.';},true);
+$('piecesUpload').addEventListener('change',resetCalibration);
+$('clearBtn').addEventListener('click',resetCalibration);
+$('auroraBtn').addEventListener('click',resetCalibration);
+$('sampleBtn').addEventListener('click',resetCalibration);
 $('analyzeBtn').addEventListener('click',analyze);
 $('auroraBtn').addEventListener('click',loadAurora);
 $('sampleBtn').addEventListener('click',()=>{setImage(refImg,$('refEmpty'),'sample_reference.png','Completed puzzle reference');setImage(piecesImg,$('piecesEmpty'),'sample_pieces.png','Loose puzzle pieces');mode='sample';$('refFileName').textContent='Sample reference';$('piecesFileName').textContent='Sample pieces';resetTarget();layer.innerHTML='';results=[];clearPieceSelection();for(let i=0;i<80;i++){const r=Math.floor(i/10),c=i%10;results.push({rect:{x:c*10,y:r*12.5,width:10,height:12.5},location:{x:c*.1,y:r*.125,w:.1,h:.125},confidence:96,goodMatches:20,rotation:0});addPieceButton(results[i],i,100,100)}status('<b>Sample loaded.</b> Tap any piece. This sample retains its known mapping for interface testing.');$('result').innerHTML='<div class="big">Ready to scout</div><div class="hint">Tap any sample piece above.</div>'});
